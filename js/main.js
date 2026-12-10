@@ -226,7 +226,7 @@
     return PRODUCTS
       .filter((p) => state.category === "All" || p.category === state.category)
       .filter((p) => !state.onlyAvailable || isAvailable(p))
-      .sort((a, b) => (isAvailable(b) - isAvailable(a)) || b.no.localeCompare(a.no));
+      .sort((a, b) => b.no.localeCompare(a.no, undefined, { numeric: true })); // by number; taken pieces keep their place
   }
 
   function renderFilters() {
