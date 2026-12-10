@@ -85,13 +85,11 @@
      ========================================================= */
   let store = null;
   let data = { settings: {}, products: [] };
-  let dataSha = null;
   let originals = new WeakMap();   // product object -> JSON at load / last publish
   let originalList = [];           // product objects present at load
   let originalSettings = "";
   const pending = new Map();       // "pending:id" -> { base64, url }
   const previews = new Map();      // published path -> local object URL (until the site rebuilds)
-  const removedPaths = new Set();  // photos to delete on publish
   const view = { show: "all", q: "" };
   let publishing = false;
 
@@ -328,24 +326,17 @@
       settings: { name: "BEN F", currency: "USD", heroPiece: "", newPieces: [], ...res.data.settings },
       products: (res.data.products || []).map(normalize),
     };
-    dataSha = res.sha;
     pending.clear();
-    removedPaths.clear();
     snapshot();
   }
 
-  function cleanData() {
-    return {
-      settings: data.settings,
-      // keep the public file tidy: only write "hidden" when it's on
-      products: data.products.map(({ hidden, crops, ...p }) => {
-        const out = { ...p };
-        const used = Object.fromEntries(Object.entries(crops || {}).filter(([src]) => p.images.includes(src)));
-        if (Object.keys(used).length) out.crops = used;
-        if (hidden) out.hidden = true;
-        return out;
-      }),
-    };
+  // One work as written to the public file: "hidden" only when it's on, crops only for photos it still has
+  function tidy({ hidden, crops, ...p }) {
+    const out = { ...p };
+    const used = Object.fromEntries(Object.entries(crops || {}).filter(([src]) => p.images.includes(src)));
+    if (Object.keys(used).length) out.crops = used;
+    if (hidden) out.hidden = true;
+    return out;
   }
 
   /* =========================================================
@@ -493,7 +484,7 @@
       if (["sold", "gifted", "reserved"].includes(p.status) && recordsState === "ok" && !records[p.no]?.owner) {
         // Open the work so its new owner can be noted right away
         openEditor(p, { focusRecord: true });
-        toast(`No. ${esc(p.no)} marked <strong>${STATUS[p.status]}</strong>. Add who has it, or tap Done to skip.`);
+        toast(`No. ${esc(p.no)} marked <strong>${STATUS[p.status]}</strong>. Add who has it, or tap Save to skip.`);
       } else {
         toast(`No. ${esc(p.no)} marked <strong>${STATUS[p.status]}</strong>. Publish when you're ready.`);
       }
@@ -514,7 +505,6 @@
   const form = $("#editor-form");
   let target = null;          // product being edited (null = new)
   let draft = null;           // working copy
-  let draftRemoved = [];      // existing photos removed in this edit
   let draftTop = null;        // photo shown first when this work is featured at the top
   let draftCrops = {};        // homepage crop per photo of the featured work: { src: { s, x, y } }
 
@@ -568,9 +558,56 @@
     return r;
   }
 
+  /* ---------- Not losing work ----------
+     Esc or Cancel with unsaved edits asks first. If the editor closes anyway, the edits are kept
+     and come back the next time that work is opened. */
+  let editorBase = "";     // the editor's contents when it opened
+  let stash = null;        // unsaved edits from an editor that closed: { no, draft, record, isNew, isHero, top, crops, aspect }
+  let closingOk = false;   // the editor is closing on purpose (saved or discarded)
+
+  function editorSnapshot() {
+    readForm();
+    const f = form.elements;
+    return { draft: structuredClone(draft), record: readRecord(), isNew: f.isNew.checked, isHero: f.isHero.checked,
+      top: draftTop, crops: structuredClone(draftCrops), aspect: draftAspect };
+  }
+  const editorDirty = () => editor.open && JSON.stringify(editorSnapshot()) !== editorBase;
+
+  function fillForm(isNew, isHero, record) {
+    const f = form.elements;
+    ["name", "no", "price", "category", "year", "clay", "glaze", "size", "description", "shape", "glazeColor", "clayColor"]
+      .forEach((k) => { f[k].value = draft[k] ?? ""; });
+    form.querySelector(`input[name="status"][value="${draft.status}"]`).checked = true;
+    f.speckle.checked = !!draft.speckle;
+    f.isNew.checked = isNew;
+    f.isHero.checked = isHero;
+    f.isHidden.checked = !!draft.hidden;
+    fillRecord(record || {});
+  }
+
+  function closeEditor() {
+    if (!editor.open) return;
+    closingOk = true;
+    editor.close();
+  }
+  let askingToClose = false;  async function requestCloseEditor() {
+    if (askingToClose) return;
+    if (!editorDirty()) { closeEditor(); return; }
+    askingToClose = true;
+    const discard = await confirmBox({
+      title: "Discard your changes?",
+      body: "You have edits to this work that aren't saved yet.",
+      ok: "Discard", cancel: "Keep editing",
+    });
+    askingToClose = false;
+    if (editor.open) { if (discard) closeEditor(); return; }
+    // The browser closed the editor anyway (a quick second Esc can force that); its edits were kept
+    if (discard) stash = null;
+    else if (stash) openEditor(target);
+  }
+
   function openEditor(p, { focusRecord = false } = {}) {
     target = p;
-    draftRemoved = [];
     draft = p ? structuredClone(p) : normalize({
       no: nextNo(), status: "available", year: new Date().getFullYear(), shape: "mug",
       glazeColor: "#D8C7A8", clayColor: "#B98A64",
@@ -580,14 +617,7 @@
     $("#editor-error").hidden = true;
 
     const f = form.elements;
-    ["name", "no", "price", "category", "year", "clay", "glaze", "size", "description", "shape", "glazeColor", "clayColor"]
-      .forEach((k) => { f[k].value = draft[k] ?? ""; });
-    form.querySelector(`input[name="status"][value="${draft.status}"]`).checked = true;
-    f.speckle.checked = !!draft.speckle;
-    f.isNew.checked = p ? (data.settings.newPieces || []).includes(p.no) : true;
-    f.isHero.checked = p ? data.settings.heroPiece === p.no : false;
-    f.isHidden.checked = !!draft.hidden;
-    fillRecord(p ? records[p.no] : {});
+    fillForm(p ? (data.settings.newPieces || []).includes(p.no) : true, p ? data.settings.heroPiece === p.no : false, p ? records[p.no] : {});
     if (focusRecord && !f.r_date.value && ["sold", "gifted", "reserved"].includes(draft.status)) f.r_date.value = today();
     draftTop = f.isHero.checked && draft.images.includes(data.settings.heroPhoto)
       ? data.settings.heroPhoto
@@ -598,6 +628,18 @@
       Object.entries(data.settings.heroCrops || {}).forEach(([src, c]) => { if (draft.images.includes(src)) draftCrops[src] = { ...c }; });
     }
     $$(".is-touched", form).forEach((el) => el.classList.remove("is-touched"));
+    editorBase = JSON.stringify(editorSnapshot());
+
+    // Pick up edits left behind when this work's editor last closed without saving
+    const restoring = stash && (p ? stash.no === p.no : stash.no === null);
+    if (restoring) {
+      draft = structuredClone(stash.draft);
+      fillForm(stash.isNew, stash.isHero, stash.record);
+      draftTop = stash.top;
+      draftCrops = structuredClone(stash.crops);
+      draftAspect = stash.aspect;
+      stash = null;
+    }
 
     $("#categories").innerHTML = [...new Set(data.products.map((x) => x.category).filter(Boolean))]
       .map((c) => `<option value="${esc(c)}">`).join("");
@@ -606,8 +648,10 @@
     renderDrawing();
     renderRecord();
     $("#drawing").open = draft.images.length === 0 && !p;
+    closingOk = false;
     editor.showModal();
     $(".sheet__body", editor).scrollTop = 0;
+    if (restoring) toast("Picked up your unsaved edits. Tap Cancel to discard them.", 5200);
     if (!p) setTimeout(() => f.name.focus(), 60);
     if (focusRecord && !$("#record").hidden) {
       setTimeout(() => {
@@ -849,7 +893,6 @@
       }
       if (e.target.closest("[data-remove]")) {
         const [src] = draft.images.splice(i, 1);
-        if (!isPending(src)) draftRemoved.push(src);
         delete draft.crops[src];
         delete draftCrops[src];
         renderPhotos();
@@ -904,8 +947,10 @@
       e.target.classList.remove("is-touched");
     });
 
+    // Save keeps the change here until you publish; Publish sends just this work to the site now
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      const publishNow = e.submitter?.value === "publish";
       readForm();
       const problems = validate();
       const err = $("#editor-error");
@@ -915,11 +960,26 @@
         err.scrollIntoView({ block: "center", behavior: "smooth" });
         return;
       }
-      saveDraft();
-      editor.close();
+      if (publishNow && publishing) {
+        toast("Another publish is still running. Try again in a moment.");
+        return;
+      }
+      const piece = saveDraft({ quiet: publishNow });
+      closeEditor();
+      if (publishNow) publishSelection({ single: true, pieces: [piece], deleted: [] });
     });
 
-    $$("[data-close]", editor).forEach((b) => b.addEventListener("click", () => editor.close()));
+    // Esc and Cancel ask before throwing away edits
+    $$("[data-close]", editor).forEach((b) => b.addEventListener("click", requestCloseEditor));
+    editor.addEventListener("cancel", (e) => { e.preventDefault(); requestCloseEditor(); });
+    // If the editor closes some other way with unsaved edits, keep them for next time
+    editor.addEventListener("close", () => {
+      if (closingOk) { closingOk = false; return; }
+      const snap = editorSnapshot();
+      if (JSON.stringify(snap) === editorBase) return;
+      stash = { no: target ? target.no : null, ...snap };
+      toast(`Your unsaved edits are kept. Open ${target ? `No. ${esc(target.no)}` : "Add a work"} again to pick up where you left off.`, 6000);
+    });
 
     $("#delete-btn").addEventListener("click", async () => {
       const ok = await confirmBox({
@@ -927,19 +987,18 @@
         body: `${target.name} and its photos will be removed from the site when you publish.`,
       });
       if (!ok) return;
-      target.images.filter((s) => !isPending(s)).forEach((s) => removedPaths.add(s));
       data.products = data.products.filter((p) => p !== target);
       const s = data.settings;
       s.newPieces = (s.newPieces || []).filter((n) => n !== target.no);
       if (s.heroPiece === target.no) { s.heroPiece = ""; s.heroPhoto = ""; delete s.heroCrops; delete s.heroAspect; }
       delete records[target.no];
-      editor.close();
+      closeEditor();
       renderList();
       toast(`Deleted No. ${esc(target.no)}. Publish to update the site.`);
     });
   }
 
-  function saveDraft() {
+  function saveDraft({ quiet = false } = {}) {
     const f = form.elements;
     const s = data.settings;
     const oldNo = target ? target.no : null;
@@ -951,7 +1010,6 @@
       target = draft;
       data.products.push(target);
     }
-    draftRemoved.forEach((src) => removedPaths.add(src));
 
     // Private record: follows the work if it's renumbered; dropped if it's back on the shelf
     if (recordsState === "ok") {
@@ -993,7 +1051,8 @@
     }
 
     renderList();
-    toast(`Saved No. ${esc(target.no)}.${note} Publish when you're ready.`, 5200);
+    if (!quiet || note) toast(`Saved No. ${esc(target.no)}.${note}${quiet ? "" : " Publish when you're ready."}`, 5200);
+    return target;
   }
 
   /* =========================================================
@@ -1023,122 +1082,256 @@
 
   /* =========================================================
      Publish
+     Every publish starts from the latest version on GitHub and applies only the chosen changes.
+     So one piece can go out on its own, and edits published from another device aren't overwritten.
      ========================================================= */
-  function commitMessage(c) {
-    const added = c.changed.filter((p) => !originals.has(p)).length;
-    const edited = c.changed.length - added;
+  const HERO_KEYS = ["heroPiece", "heroPhoto", "heroCrops", "heroAspect"];
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const baseOf = (p) => (originals.has(p) ? JSON.parse(originals.get(p)) : null); // as last loaded / published
+  const newestFirst = (a, b) => b.localeCompare(a, undefined, { numeric: true });
+  const copyKey = (to, from, k) => { if (from[k] === undefined) delete to[k]; else to[k] = structuredClone(from[k]); };
+
+  /* Where a local work's published version sits in a list of works (-1 if it isn't there).
+     Found by the number it was published under; if two share that number, the one that matches best. */
+  function publishedIndex(list, p) {
+    const base = baseOf(p);
+    if (!base) return -1;
+    const hits = list.map((x, i) => [x, i]).filter(([x]) => x.no === base.no);
+    const pick = hits.find(([x]) => same(x, base)) || hits.find(([x]) => x.name === base.name) || hits[0];
+    return pick ? pick[1] : -1;
+  }
+
+  function commitMessage(sel) {
+    if (sel.single) {
+      const p = sel.pieces[0];
+      return `Studio: ${sel.baseNo.get(p) ? "Update" : "Add"} No. ${p.no}`;
+    }
+    const added = sel.pieces.filter((p) => !sel.baseNo.get(p)).length;
+    const edited = sel.pieces.length - added;
     const parts = [];
     if (added) parts.push(`add ${added} work${added === 1 ? "" : "s"}`);
     if (edited) parts.push(`update ${edited} work${edited === 1 ? "" : "s"}`);
-    if (c.deleted.length) parts.push(`remove ${c.deleted.length} work${c.deleted.length === 1 ? "" : "s"}`);
-    if (c.settings) parts.push("update shop settings");
+    if (sel.deleted.length) parts.push(`remove ${sel.deleted.length} work${sel.deleted.length === 1 ? "" : "s"}`);
+    if (sel.settingsChanged) parts.push("update shop settings");
     // (private record details never appear in public commit messages)
     const msg = parts.join(", ") || "update works";
     return `Studio: ${msg.charAt(0).toUpperCase()}${msg.slice(1)}`;
   }
 
-  async function publish() {
-    const c = changes();
-    if (!c.count || publishing) return;
+  /* Homepage settings that go out with this publish, applied on top of GitHub's latest settings */
+  function mergeSettings(remote, sel) {
+    const S = structuredClone(remote || {});
+    const orig = JSON.parse(originalSettings);
+    const local = data.settings;
+    if (!sel.single) {
+      Object.keys({ ...orig, ...local }).forEach((k) => { if (!same(orig[k], local[k])) copyKey(S, local, k); });
+      return S;
+    }
+    const p = sel.pieces[0];
+    const nos = sel.nos;
+    // "New from the kiln": only this piece's place in the list
+    const wasNew = (orig.newPieces || []).includes(sel.baseNo.get(p));
+    const isNew = (local.newPieces || []).includes(p.no);
+    if (wasNew !== isNew || sel.baseNo.get(p) !== p.no) {
+      const list = (S.newPieces || []).filter((n) => !nos.includes(n));
+      if (isNew) list.push(p.no);
+      S.newPieces = list.sort(newestFirst).slice(0, NEW_LIMIT);
+    }
+    // The featured piece: only when this piece's featuring changed
+    if (sel.heroGoesOut) HERO_KEYS.forEach((k) => copyKey(S, local, k));
+    return S;
+  }
+
+  /* After a publish: what's on GitHub, plus any local edits that haven't gone out yet */
+  function rebaseSettings(published, sel) {
+    const orig = JSON.parse(originalSettings);
+    const local = data.settings;
+    const S = structuredClone(published);
+    if (sel.single) {
+      Object.keys({ ...orig, ...local })
+        .filter((k) => k !== "newPieces" && !HERO_KEYS.includes(k))
+        .forEach((k) => { if (!same(orig[k], local[k])) copyKey(S, local, k); });
+      const was = new Set(orig.newPieces || []), now = new Set(local.newPieces || []);
+      let list = [...(S.newPieces || [])];
+      [...new Set([...was, ...now])].filter((n) => !sel.nos.includes(n)).forEach((n) => {
+        if (now.has(n) && !was.has(n) && !list.includes(n)) list.push(n);
+        if (was.has(n) && !now.has(n)) list = list.filter((x) => x !== n);
+      });
+      S.newPieces = list.sort(newestFirst);
+      if (!sel.heroGoesOut && HERO_KEYS.some((k) => !same(orig[k], local[k]))) HERO_KEYS.forEach((k) => copyKey(S, local, k));
+    }
+    return S;
+  }
+
+  /* Private records for the chosen pieces go to the private repo, merged the same way */
+  async function publishRecords(sel) {
+    if (recordsState !== "ok") return;
+    const orig = JSON.parse(originalRecords);
+    const all = Object.keys({ ...orig, ...records }).filter((n) => !same(orig[n], records[n]));
+    const go = sel.single ? all.filter((n) => sel.nos.includes(n)) : all;
+    if (!go.length) return;
+    $("#state").textContent = "Saving private records…";
+    const latest = await recordsStore.load(undefined, { allowMissing: true });
+    const R = latest.data && typeof latest.data === "object" ? latest.data : {};
+    go.forEach((n) => { if (records[n]) R[n] = records[n]; else delete R[n]; });
+    const r = await recordsStore.publish({ data: R, message: "Studio: update records", expectedSha: latest.sha });
+    const local = structuredClone(R);
+    all.filter((n) => !go.includes(n)).forEach((n) => { if (records[n]) local[n] = records[n]; else delete local[n]; });
+    records = local;
+    originalRecords = JSON.stringify(R);
+    recordsSha = r.dataSha;
+  }
+
+  /* The public site: GitHub's latest file with the chosen pieces swapped in */
+  async function publishSite(sel) {
+    const latest = await store.load();
+    const remote = latest.data || {};
+    const products = (remote.products || []).map(normalize);
+    const before = JSON.stringify({ ...remote, products: products.map(tidy) });
+    const remoteList = [...products];
+
+    // Chosen pieces replace their published versions (found by the number they were published under)
+    const copies = new Set();
+    const slots = sel.pieces.map((p) => publishedIndex(products, p));
+    const goneIdx = new Set(sel.deleted.map((d) => publishedIndex(products, d)).filter((i) => i >= 0));
+    sel.pieces.forEach((p, k) => {
+      const copy = structuredClone(p);
+      copies.add(copy);
+      if (slots[k] >= 0) products[slots[k]] = copy; else products.push(copy);
+    });
+    const list = products.filter((x, i) => copies.has(x) || !goneIdx.has(i));
+    for (const x of copies) {
+      if (list.some((y) => y !== x && y.no === x.no)) {
+        throw new GitHubError(`No. ${x.no} is already used on the site. Give this piece a different number`, 0, "clash");
+      }
+    }
+
+    // New photos get their final file names
+    const addFiles = [];
+    const renamed = new Map();
+    const rename = (src) => {
+      if (!isPending(src)) return src;
+      if (!renamed.has(src)) {
+        const owner = list.find((x) => x.images.includes(src));
+        const path = `images/${slug(owner?.no || "new")}-${slug(owner?.name || "work")}-${rand()}.jpg`;
+        renamed.set(src, path);
+        addFiles.push({ path, base64: pending.get(src).base64 });
+      }
+      return renamed.get(src);
+    };
+    list.forEach((x) => {
+      if (!copies.has(x)) return;
+      x.crops = Object.fromEntries(Object.entries(x.crops || {}).map(([s, c]) => [rename(s), c]));
+      x.images = x.images.map(rename);
+    });
+    const settings = mergeSettings(remote.settings, sel);
+    if (settings.heroPhoto) settings.heroPhoto = renamed.get(settings.heroPhoto) || settings.heroPhoto;
+    if (settings.heroCrops) {
+      settings.heroCrops = Object.fromEntries(Object.entries(settings.heroCrops).map(([s, c]) => [renamed.get(s) || s, c]));
+    }
+
+    // Photos that no piece uses any more
+    const used = new Set(list.flatMap((x) => x.images));
+    const deletePaths = [...new Set([...sel.pieces, ...sel.deleted]
+      .flatMap((p) => remoteList[publishedIndex(remoteList, p)]?.images || [])
+      .filter((src) => !used.has(src) && src.startsWith("images/")))];
+
+    const out = { ...remote, settings, products: list.map(tidy) };
+    if (JSON.stringify(out) === before && !addFiles.length && !deletePaths.length) {
+      return { out, renamed, commitSha: null }; // nothing new for the site
+    }
+    const res = await store.publish({ data: out, addFiles, deletePaths, message: commitMessage(sel), expectedSha: latest.sha });
+    return { out, renamed, commitSha: res.commitSha };
+  }
+
+  /* sel: { single, pieces: [local works to publish], deleted: [works deleted here] } */
+  async function publishSelection(sel) {
+    if (publishing) { toast("Another publish is still running. Try again in a moment."); return false; }
     publishing = true;
     const btn = $("#publish-btn");
     btn.classList.add("is-busy");
     btn.textContent = "Publishing…";
-    $("#state").textContent = "Saving to GitHub…";
 
-    // Give new photos their final file names
-    const addFiles = [];
-    const renamed = new Map();
-    data.products.forEach((p) => {
-      p.images.forEach((src) => {
-        if (isPending(src) && !renamed.has(src)) {
-          const path = `images/${slug(p.no)}-${slug(p.name)}-${rand()}.jpg`;
-          renamed.set(src, path);
-          addFiles.push({ path, base64: pending.get(src).base64 });
-        }
-      });
-    });
-    const out = cleanData();
-    out.products.forEach((p) => {
-      p.images = p.images.map((s) => renamed.get(s) || s);
-      if (p.crops) p.crops = Object.fromEntries(Object.entries(p.crops).map(([s, c]) => [renamed.get(s) || s, c]));
-    });
-    if (data.settings.heroPhoto || data.settings.heroCrops) {
-      const crops = {};
-      Object.entries(data.settings.heroCrops || {}).forEach(([src, c]) => { crops[renamed.get(src) || src] = c; });
-      out.settings = { ...data.settings, heroPhoto: renamed.get(data.settings.heroPhoto) || data.settings.heroPhoto || "" };
-      if (Object.keys(crops).length) out.settings.heroCrops = crops; else delete out.settings.heroCrops;
-    }
-    const stillUsed = new Set(out.products.flatMap((p) => p.images));
-    const deletePaths = [...removedPaths].filter((p) => !stillUsed.has(p) && p.startsWith("images/"));
+    const c = changes();
+    sel.baseNo = new Map([...sel.pieces, ...sel.deleted].map((p) => [p, baseOf(p)?.no || null]));
+    sel.nos = sel.single ? [...new Set([sel.baseNo.get(sel.pieces[0]), sel.pieces[0].no].filter(Boolean))] : [];
+    const orig = JSON.parse(originalSettings);
+    sel.settingsChanged = !sel.single && c.settings;
+    sel.heroGoesOut = sel.single && HERO_KEYS.some((k) => !same(orig[k], data.settings[k]))
+      && [orig.heroPiece, data.settings.heroPiece].some((n) => sel.nos.includes(n));
+    const waiting = { changed: c.changed.filter((p) => !sel.pieces.includes(p)), deleted: c.deleted.filter((p) => !sel.deleted.includes(p)) };
 
     try {
-      // 1. Private records go to the private repo first
-      if (c.recordsChanged && recordsState === "ok") {
-        $("#state").textContent = "Saving private records…";
-        const r = await recordsStore.publish({
-          data: records, message: "Studio: update records", expectedSha: recordsSha,
-        });
-        recordsSha = r.dataSha;
-        originalRecords = JSON.stringify(records);
-      }
-      if (!c.siteCount) {
-        publishing = false;
-        btn.classList.remove("is-busy");
-        renderList();
-        toast(store.demo ? "Practice mode: records would now be saved privately." : "Private records saved. (Nothing on the public site changed.)");
-        return;
+      await publishRecords(sel);
+      $("#state").textContent = "Saving to GitHub…";
+      let result;
+      for (let attempt = 0; ; attempt++) {
+        try { result = await publishSite(sel); break; }
+        catch (ex) { if (ex.kind !== "conflict" || attempt >= 2) throw ex; } // published elsewhere a moment ago: start again from the newest
       }
 
-      // 2. Public site
-      $("#state").textContent = "Saving to GitHub…";
-      const res = await store.publish({ data: out, addFiles, deletePaths, message: commitMessage(c), expectedSha: dataSha });
-      // Local state now matches what's on GitHub
-      data.products.forEach((p) => {
-        p.images = p.images.map((s) => {
-          const path = renamed.get(s);
-          if (path) previews.set(path, pending.get(s).url);
-          return path || s;
-        });
-        p.crops = Object.fromEntries(Object.entries(p.crops || {})
-          .map(([s, c]) => [renamed.get(s) || s, c])
-          .filter(([s]) => p.images.includes(s)));
+      // Local state = what's now on GitHub, plus edits that are still waiting
+      const { out, renamed } = result;
+      renamed.forEach((path, id) => { previews.set(path, pending.get(id).url); });
+      const fresh = out.products.map(normalize);
+      const nextOriginals = new WeakMap();
+      fresh.forEach((p) => nextOriginals.set(p, JSON.stringify(p)));
+      const list = [...fresh];
+      const base = [...fresh];
+      waiting.changed.forEach((u) => {
+        const i = publishedIndex(list.map((x) => (fresh.includes(x) ? x : {})), u);
+        if (i >= 0) {
+          base.splice(base.indexOf(list[i]), 1, u);
+          list[i] = u;
+          nextOriginals.set(u, originals.get(u));
+        } else {
+          list.push(u);
+        }
       });
-      if (renamed.has(data.settings.heroPhoto)) data.settings.heroPhoto = renamed.get(data.settings.heroPhoto);
-      if (data.settings.heroCrops) {
-        const crops = {};
-        Object.entries(data.settings.heroCrops).forEach(([src, c]) => { crops[renamed.get(src) || src] = c; });
-        data.settings.heroCrops = crops;
-      }
+      const goneFresh = new Set(waiting.deleted.map((d) => fresh[publishedIndex(fresh, d)]).filter(Boolean));
+      data.settings = rebaseSettings(out.settings, sel);
+      originalSettings = JSON.stringify(out.settings);
+      data.products = list.filter((x) => !goneFresh.has(x));
+      originals = nextOriginals;
+      originalList = base;
       renamed.forEach((_, id) => pending.delete(id));
-      removedPaths.clear();
-      dataSha = res.dataSha;
-      snapshot();
+      if (stash) {
+        const r = (s) => renamed.get(s) || s;
+        stash.draft.images = stash.draft.images.map(r);
+        stash.draft.crops = Object.fromEntries(Object.entries(stash.draft.crops || {}).map(([s, v]) => [r(s), v]));
+        stash.crops = Object.fromEntries(Object.entries(stash.crops || {}).map(([s, v]) => [r(s), v]));
+        stash.top = r(stash.top);
+      }
+
       publishing = false;
       btn.classList.remove("is-busy");
       renderList();
+      const what = sel.single ? `No. ${esc(sel.pieces[0].no)}` : "Your changes";
+      const left = changes().count;
+      const rest = left ? ` ${left} other change${left === 1 ? " is" : "s are"} still waiting to publish.` : "";
       if (store.demo) {
-        toast("Practice mode: this would now be published.");
+        toast(`Practice mode: ${what} would now be published.${rest}`);
+      } else if (!result.commitSha) {
+        toast(`${what} saved.${rest}`);
       } else {
         $("#state").textContent = "Published · site updating…";
-        toast('Published. The site updates in about a minute. <a href="./" target="_blank" rel="noopener">View site</a>', 7000);
-        watchBuild(res.commitSha);
+        toast(`Published ${what}. The site updates in about a minute.${rest} <a href="./" target="_blank" rel="noopener">View site</a>`, 7000);
+        watchBuild(result.commitSha);
       }
+      return true;
     } catch (ex) {
       publishing = false;
       btn.classList.remove("is-busy");
       updateState();
-      if (ex.kind === "conflict") {
-        const reload = await confirmBox({
-          title: "The site changed elsewhere",
-          body: "Someone (maybe you, on another device) published changes since this page was opened. Reload to get the latest version. Your unpublished changes here will be lost.",
-          ok: "Reload latest", danger: false,
-        });
-        if (reload) { await loadData(); renderList(); }
-      } else {
-        toast(`Couldn't publish: ${esc(ex.message || "unknown error")}`, 9000);
-      }
+      toast(`Couldn't publish: ${esc(ex.message || "unknown error")}. Your changes are still here.`, 9000);
+      return false;
     }
+  }
+
+  function publish() {
+    const c = changes();
+    if (!c.count) return;
+    publishSelection({ single: false, pieces: c.changed, deleted: c.deleted });
   }
 
   async function watchBuild(sha, tries = 0) {
@@ -1196,12 +1389,13 @@
       });
       if (!ok) return;
       await loadData();
+      stash = null;
       renderList();
       toast("Changes discarded.");
     });
     document.addEventListener("click", (e) => { if (!e.target.closest(".menu-pop")) closeMenu(); });
     addEventListener("beforeunload", (e) => {
-      if (store && changes().count) { e.preventDefault(); e.returnValue = ""; }
+      if (store && (changes().count || stash || editorDirty())) { e.preventDefault(); e.returnValue = ""; }
     });
   }
 

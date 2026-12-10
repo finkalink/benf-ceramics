@@ -14,7 +14,9 @@ Open the site, scroll to the footer and tap the **©** symbol (or go to `/admin.
 - **Featured at the top**: pick the top photo, a frame shape (Tall / Square / Wide), and a crop for each photo.
 - **Status**: change Available / On hold / Sold right from the list.
 - **Delete**: open a work → *Delete this work*.
-- **Publish**: changes stay on the page until you tap **Publish**. Everything goes to the site in one step and is live in about a minute.
+- **Save or Publish**: in a work's editor, **Save** keeps the change on the page to publish later, and **Publish** sends just that work to the site now. The **Publish** button at the top sends everything that's waiting. The site is live in about a minute.
+- **Publishing merges**: each publish starts from the latest version on GitHub, so changes made on another device aren't overwritten.
+- **Not losing edits**: Esc or Cancel with unsaved edits asks first. If the editor closes anyway, the edits are kept and come back the next time you open that work.
 
 Photos are resized on your device (max 1800px, JPEG) before upload, so full-size phone photos are fine.
 

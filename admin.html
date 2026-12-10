@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202611271805">
-  <link rel="stylesheet" href="css/admin.css?v=202611271805">
+  <link rel="stylesheet" href="css/styles.css?v=202612101646">
+  <link rel="stylesheet" href="css/admin.css?v=202612101646">
 </head>
 <body class="admin">
 
@@ -131,7 +131,10 @@
       <header class="sheet__head">
         <button type="button" class="link" data-close>Cancel</button>
         <h2 id="editor-title">Edit work</h2>
-        <button type="submit" class="btn btn--sm">Done</button>
+        <div class="sheet__actions">
+          <button type="submit" class="btn btn--sm btn--ghost" value="save" title="Keep this change here and publish later">Save</button>
+          <button type="submit" class="btn btn--sm" value="publish" title="Put just this work on the site now">Publish</button>
+        </div>
       </header>
 
       <div class="sheet__body">
@@ -298,8 +301,8 @@
 
   <input type="file" id="file-input" accept="image/*" multiple hidden>
 
-  <script src="js/pottery.js?v=202611271805"></script>
-  <script src="js/github.js?v=202611271805"></script>
-  <script src="js/admin.js?v=202611271805"></script>
+  <script src="js/pottery.js?v=202612101646"></script>
+  <script src="js/github.js?v=202612101646"></script>
+  <script src="js/admin.js?v=202612101646"></script>
 </body>
 </html>
