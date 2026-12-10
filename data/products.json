@@ -221,7 +221,7 @@
       ]
     },
     {
-      "no": "013",
+      "no": "013b",
       "name": "Drip-Top Planter / Mug",
       "category": "Planter",
       "shape": "cup",
@@ -338,16 +338,16 @@
       }
     },
     {
-      "no": "022",
-      "name": "Speckled Snow Bowl",
-      "category": "Bowls",
+      "no": "025",
+      "name": "Speckled Latte Cup / Soup Bowl",
+      "category": "Bowl / Cup",
       "shape": "bowl",
-      "price": 30,
+      "price": 20,
       "status": "available",
       "year": 2026,
       "clay": "Brown Stoneware",
       "glaze": "Speckled white with brushed slip strokes, toasted at the rim",
-      "size": "3 in tall, 4.5 in wide",
+      "size": "2.5 in tall, 4.5 in wide",
       "description": "A small, rounded bowl that fits in two hands. Iron speckle shows through the white, and quick brushstrokes wrap the outside.",
       "glazeColor": "#d9d2c6",
       "clayColor": "#8a6a55",
@@ -356,20 +356,32 @@
         "images/022-speckled-snow-bowl-1.jpg",
         "images/022-speckled-snow-bowl-2.jpg",
         "images/022-speckled-snow-bowl-3.jpg"
-      ]
+      ],
+      "crops": {
+        "images/022-speckled-snow-bowl-3.jpg": {
+          "s": 1.664,
+          "x": 49.2,
+          "y": 50
+        },
+        "images/022-speckled-snow-bowl-2.jpg": {
+          "s": 1.664,
+          "x": 50.7,
+          "y": 50
+        }
+      }
     },
     {
-      "no": "023",
-      "name": "Combed Cobalt Cup",
-      "category": "Cups",
+      "no": "013a",
+      "name": "Cobalt Tiny Planter",
+      "category": "Planter",
       "shape": "cup",
-      "price": 15,
+      "price": 10,
       "status": "available",
       "year": 2026,
       "clay": "Stoneware",
       "glaze": "Glossy cobalt over blue-gray, deep blue inside",
-      "size": "3 in tall, 4 in wide",
-      "description": "A wide cup with a band of combed waves carved around the middle. The glaze breaks lighter over every ridge.",
+      "size": "2.5 in tall, 3.5 in wide",
+      "description": "A small planter with a band of combed waves carved around the middle, and drainage holes at the bottom. The glaze breaks lighter over every ridge.",
       "glazeColor": "#27355e",
       "clayColor": "#9a7b5f",
       "speckle": false,
@@ -380,7 +392,7 @@
       ]
     },
     {
-      "no": "024",
+      "no": "023",
       "name": "Midnight Speckle Mug",
       "category": "Mugs",
       "shape": "mug",
