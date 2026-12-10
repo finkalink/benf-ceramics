@@ -414,7 +414,7 @@
       ]
     },
     {
-      "no": "026",
+      "no": "001",
       "name": "Cobalt & Rust Cup",
       "category": "Cups",
       "shape": "cup",
@@ -432,7 +432,14 @@
         "images/025-cobalt-rust-cup-1.jpg",
         "images/025-cobalt-rust-cup-2.jpg",
         "images/025-cobalt-rust-cup-3.jpg"
-      ]
+      ],
+      "crops": {
+        "images/025-cobalt-rust-cup-3.jpg": {
+          "s": 1.664,
+          "x": 48.9,
+          "y": 50
+        }
+      }
     },
     {
       "no": "002",
