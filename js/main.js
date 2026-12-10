@@ -39,6 +39,22 @@
 
   /* ---------------- Artwork ---------------- */
   const photosOf = (p) => (Array.isArray(p.images) ? p.images : []).filter(Boolean);
+  // 960px copy of each photo in images/sm/ (made by the Studio page on upload)
+  const smallOf = (src) => (/^images\/[^/]+\.jpe?g$/i.test(src) ? src.replace(/^images\//, "images/sm/") : "");
+  // Both copies are sized by their long side, so the w values hold for landscape photos and
+  // understate portrait ones (the browser then leans to the sharper file).
+  // Width the photo is drawn at in a grid card: a 4:3 photo covering a 4:5 frame is ~1.67x the card width
+  const GRID_SIZES = "(min-width: 1440px) 480px, (min-width: 1024px) calc(55.6vw - 80px), (min-width: 768px) calc(83.5vw - 87px), (min-width: 640px) calc(83.5vw - 47px), calc(167vw - 53px)";
+  // A photo published before its small copy existed: drop back to the full-size file
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.full) return;
+    const full = img.dataset.full;
+    delete img.dataset.full;
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    img.src = full;
+  }, true);
 
   function art(p, opts = {}) {
     const photos = photosOf(p);
@@ -51,7 +67,11 @@
       const cropAttrs = c
         ? ` class="is-cropped" data-crop="${esc(JSON.stringify({ s: +c.s || 1, x: +(c.x ?? 50), y: +(c.y ?? 50) }))}" style="--s:${+c.s || 1};--x:${+(c.x ?? 50)};--y:${+(c.y ?? 50)}"`
         : "";
-      const img = `<img src="${esc(photos[i])}" alt="${esc(p.name)}, ${esc(p.glaze)} glaze${n}"${cropAttrs} loading="${opts.eager ? "eager" : "lazy"}" decoding="async">`;
+      // Uncropped grid cards can use the small copy; crops zoom in, so they keep the full photo
+      const sm = opts.sizes && !c ? smallOf(photos[i]) : "";
+      const srcset = sm ? ` srcset="${esc(sm)} 960w, ${esc(photos[i])} 1600w" sizes="${opts.sizes}" data-full="${esc(photos[i])}"` : "";
+      const prio = opts.priority ? ' fetchpriority="high"' : "";
+      const img = `<img src="${esc(photos[i])}"${srcset} alt="${esc(p.name)}, ${esc(p.glaze)} glaze${n}"${cropAttrs} loading="${opts.eager ? "eager" : "lazy"}"${prio} decoding="async">`;
       return c && opts.room ? `<div class="room__crop">${img}</div>` : img;
     }
     return Pottery.svg(p, { ...opts, label: `${p.name}, ${p.glaze} glaze` });
@@ -140,10 +160,10 @@
 
   function heroImg(p, x, k) {
     const crop = (SHOP.heroCrops || {})[x.src];
-    if (!crop) return art(p, { eager: k === 0, index: x.i });
+    if (!crop) return art(p, { eager: k === 0, priority: k === 0, index: x.i });
     const s = Number(crop.s) || 1, cx = Number(crop.x ?? 50), cy = Number(crop.y ?? 50);
     return `<img class="is-cropped" src="${esc(x.src)}" alt="${esc(p.name)}, ${esc(p.glaze)} glaze"
-      style="--s:${s};--x:${cx};--y:${cy}" loading="${k === 0 ? "eager" : "lazy"}" decoding="async">`;
+      style="--s:${s};--x:${cx};--y:${cy}" loading="${k === 0 ? "eager" : "lazy"}"${k === 0 ? ' fetchpriority="high"' : ""} decoding="async">`;
   }
 
   // Featured-piece photo strip. The track is re-rendered, so look elements up each time.
@@ -239,7 +259,7 @@
 
   function renderGrid() {
     const list = visibleList();
-    $("#grid").innerHTML = list.map((p, i) => card(p, i)).join("");
+    $("#grid").innerHTML = list.map((p, i) => card(p, i, { sizes: GRID_SIZES })).join("");
     fitCardCrops($("#grid"));
     $("#grid-empty").hidden = list.length > 0;
     observeReveals();
@@ -489,7 +509,7 @@
     thumbs.hidden = !many;
     thumbs.innerHTML = many ? photos.map((src, i) =>
       `<button type="button" class="room__thumb" data-photo="${i}" aria-label="Photo ${i + 1} of ${photos.length}" aria-pressed="${i === 0}">
-        <img src="${esc(src)}" alt="" loading="lazy"></button>`).join("") : "";
+        <img src="${esc(smallOf(src) || src)}"${smallOf(src) ? ` data-full="${esc(src)}"` : ""} alt="" loading="lazy"></button>`).join("") : "";
     $("#photo-prev").hidden = $("#photo-next").hidden = !many;
     showPhoto(0);
     showView(detailsView(p));
