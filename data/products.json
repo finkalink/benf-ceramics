@@ -38,7 +38,7 @@
       "category": "Bowls",
       "shape": "bowl",
       "price": 35,
-      "status": "available",
+      "status": "gifted",
       "year": 2026,
       "clay": "White Stoneware",
       "glaze": "Speckled turquoise with crystalline flecks",
@@ -435,7 +435,7 @@
       ]
     },
     {
-      "no": "026",
+      "no": "002",
       "name": "Half-Dipped Blue Cup",
       "category": "Cups",
       "shape": "cup",
@@ -456,16 +456,16 @@
       ]
     },
     {
-      "no": "027",
+      "no": "003",
       "name": "Small Marbled Bowl",
       "category": "Bowls",
       "shape": "bowl",
-      "price": 30,
+      "price": 25,
       "status": "available",
       "year": 2026,
       "clay": "Marbled Stoneware",
       "glaze": "Clear over marbled clay",
-      "size": "2 in tall, 4.5 in wide",
+      "size": "2.25 in tall, 5 in wide",
       "description": "Brown and white clay wedged together and thrown as one, so the swirl runs all the way through. A good size for snacks or sauces.",
       "glazeColor": "#cdbba3",
       "clayColor": "#cdbba3",
