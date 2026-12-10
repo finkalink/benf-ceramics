@@ -412,6 +412,69 @@
         "images/024-midnight-speckle-mug-3.jpg",
         "images/024-midnight-speckle-mug-4.jpg"
       ]
+    },
+    {
+      "no": "025",
+      "name": "Cobalt & Rust Cup",
+      "category": "Cups",
+      "shape": "cup",
+      "price": 10,
+      "status": "available",
+      "year": 2026,
+      "clay": "Brown Stoneware",
+      "glaze": "Glossy cobalt on one half, amber rust on the other, with a blue stripe",
+      "size": "3 in tall, 3 in wide",
+      "description": "Dipped twice, one side at a time. The colors meet in a clean line inside and out, and a stripe of blue runs down the back.",
+      "glazeColor": "#a0522d",
+      "clayColor": "#8a6a55",
+      "speckle": false,
+      "images": [
+        "images/025-cobalt-rust-cup-1.jpg",
+        "images/025-cobalt-rust-cup-2.jpg",
+        "images/025-cobalt-rust-cup-3.jpg"
+      ]
+    },
+    {
+      "no": "026",
+      "name": "Half-Dipped Blue Cup",
+      "category": "Cups",
+      "shape": "cup",
+      "price": 10,
+      "status": "available",
+      "year": 2026,
+      "clay": "Speckled Brown Stoneware",
+      "glaze": "Glossy blue over half, bare speckled clay on the other",
+      "size": "3 in tall, 3 in wide",
+      "description": "Half glazed, half bare. You can feel the raw clay on one side and smooth blue on the other.",
+      "glazeColor": "#2f4f8a",
+      "clayColor": "#8a7564",
+      "speckle": true,
+      "images": [
+        "images/026-half-dipped-blue-cup-1.jpg",
+        "images/026-half-dipped-blue-cup-2.jpg",
+        "images/026-half-dipped-blue-cup-3.jpg"
+      ]
+    },
+    {
+      "no": "027",
+      "name": "Small Marbled Bowl",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "Marbled Stoneware",
+      "glaze": "Clear over marbled clay",
+      "size": "2 in tall, 4.5 in wide",
+      "description": "Brown and white clay wedged together and thrown as one, so the swirl runs all the way through. A good size for snacks or sauces.",
+      "glazeColor": "#cdbba3",
+      "clayColor": "#cdbba3",
+      "speckle": false,
+      "images": [
+        "images/027-small-marbled-bowl-1.jpg",
+        "images/027-small-marbled-bowl-2.jpg",
+        "images/027-small-marbled-bowl-3.jpg"
+      ]
     }
   ]
 }
