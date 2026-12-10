@@ -336,6 +336,70 @@
           "y": 50
         }
       }
+    },
+    {
+      "no": "022",
+      "name": "Speckled Snow Bowl",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "Brown Stoneware",
+      "glaze": "Speckled white with brushed slip strokes, toasted at the rim",
+      "size": "3 in tall, 4.5 in wide",
+      "description": "A small, rounded bowl that fits in two hands. Iron speckle shows through the white, and quick brushstrokes wrap the outside.",
+      "glazeColor": "#d9d2c6",
+      "clayColor": "#8a6a55",
+      "speckle": true,
+      "images": [
+        "images/022-speckled-snow-bowl-1.jpg",
+        "images/022-speckled-snow-bowl-2.jpg",
+        "images/022-speckled-snow-bowl-3.jpg"
+      ]
+    },
+    {
+      "no": "023",
+      "name": "Combed Cobalt Cup",
+      "category": "Cups",
+      "shape": "cup",
+      "price": 15,
+      "status": "available",
+      "year": 2026,
+      "clay": "Stoneware",
+      "glaze": "Glossy cobalt over blue-gray, deep blue inside",
+      "size": "3 in tall, 4 in wide",
+      "description": "A wide cup with a band of combed waves carved around the middle. The glaze breaks lighter over every ridge.",
+      "glazeColor": "#27355e",
+      "clayColor": "#9a7b5f",
+      "speckle": false,
+      "images": [
+        "images/023-combed-cobalt-cup-1.jpg",
+        "images/023-combed-cobalt-cup-2.jpg",
+        "images/023-combed-cobalt-cup-3.jpg"
+      ]
+    },
+    {
+      "no": "024",
+      "name": "Midnight Speckle Mug",
+      "category": "Mugs",
+      "shape": "mug",
+      "price": 15,
+      "status": "available",
+      "year": 2026,
+      "clay": "White Stoneware",
+      "glaze": "Midnight blue outside, speckled blue-brown inside",
+      "size": "3.75 in tall, 3.5 in wide",
+      "description": "A handled mug for coffee or tea. Dark blue outside, with a speckled blue pool waiting at the bottom of every cup.",
+      "glazeColor": "#24304a",
+      "clayColor": "#d9cfc0",
+      "speckle": true,
+      "images": [
+        "images/024-midnight-speckle-mug-1.jpg",
+        "images/024-midnight-speckle-mug-2.jpg",
+        "images/024-midnight-speckle-mug-3.jpg",
+        "images/024-midnight-speckle-mug-4.jpg"
+      ]
     }
   ]
 }
