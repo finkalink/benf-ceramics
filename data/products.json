@@ -482,6 +482,87 @@
         "images/027-small-marbled-bowl-2.jpg",
         "images/027-small-marbled-bowl-3.jpg"
       ]
+    },
+    {
+      "no": "026",
+      "name": "Brown Bottle Vase",
+      "category": "Vases",
+      "shape": "vase",
+      "price": 20,
+      "status": "available",
+      "year": 2026,
+      "clay": "Stoneware",
+      "glaze": "Glossy brown over a pale pink-gray band",
+      "size": "",
+      "description": "A round-shouldered bottle with a short, straight neck. Glossy brown on top gives way to a soft pink-gray band near the foot.",
+      "glazeColor": "#5a3e32",
+      "clayColor": "#9a7b5f",
+      "speckle": false,
+      "images": [
+        "images/028-brown-bottle-vase-1.jpg",
+        "images/028-brown-bottle-vase-2.jpg",
+        "images/028-brown-bottle-vase-3.jpg"
+      ]
+    },
+    {
+      "no": "027",
+      "name": "Brown Wash Bowl",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "Stoneware",
+      "glaze": "Streaky brown wash over pale blue-gray",
+      "size": "",
+      "description": "A flared bowl with brushy brown glaze swirling around the inside and pale blue-gray showing through on the outside.",
+      "glazeColor": "#6b4e3c",
+      "clayColor": "#9a7b5f",
+      "speckle": false,
+      "images": [
+        "images/029-brown-wash-bowl-1.jpg",
+        "images/029-brown-wash-bowl-2.jpg",
+        "images/029-brown-wash-bowl-3.jpg"
+      ]
+    },
+    {
+      "no": "028",
+      "name": "Speckled Ring Dish",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 25,
+      "status": "available",
+      "year": 2026,
+      "clay": "Brown Stoneware",
+      "glaze": "Gray-blue with heavy black speckle, bare brown sides",
+      "size": "",
+      "description": "A low, heavy dish with a thick rolled rim and a shallow well. Black spots scatter across a glossy gray-blue glaze, and the sides are left in warm brown clay.",
+      "glazeColor": "#6e6a62",
+      "clayColor": "#7a4a32",
+      "speckle": true,
+      "images": [
+        "images/030-speckled-ring-dish-1.jpg",
+        "images/030-speckled-ring-dish-2.jpg"
+      ]
+    },
+    {
+      "no": "029",
+      "name": "Blue Pool Bowl",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "Brown Stoneware",
+      "glaze": "Deep blue inside with a bare white rim",
+      "size": "",
+      "description": "Deep blue glaze pools inside and breaks to pale blue over the center, framed by a clean white rim and a brown outside.",
+      "glazeColor": "#2f4560",
+      "clayColor": "#7a4a32",
+      "speckle": true,
+      "images": [
+        "images/031-blue-pool-bowl-1.jpg"
+      ]
     }
   ]
 }
