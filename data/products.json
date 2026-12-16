@@ -562,25 +562,6 @@
           "y": 50
         }
       }
-    },
-    {
-      "no": "029",
-      "name": "Blue Pool Bowl",
-      "category": "Bowls",
-      "shape": "bowl",
-      "price": 30,
-      "status": "available",
-      "year": 2026,
-      "clay": "Brown Stoneware",
-      "glaze": "Deep blue inside with a bare white rim",
-      "size": "",
-      "description": "Deep blue glaze pools inside and breaks to pale blue over the center, framed by a clean white rim and a brown outside.",
-      "glazeColor": "#2f4560",
-      "clayColor": "#7a4a32",
-      "speckle": true,
-      "images": [
-        "images/031-blue-pool-bowl-1.jpg"
-      ]
     }
   ]
 }
