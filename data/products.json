@@ -562,6 +562,48 @@
           "y": 50
         }
       }
+    },
+    {
+      "no": "030",
+      "name": "Moss Spot Lantern",
+      "category": "Lanterns",
+      "shape": "jar",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "White Stoneware",
+      "glaze": "Glossy cream with black spots blooming into green",
+      "size": "",
+      "description": "A low, rounded lantern with a wide opening in the side and a small hole at the top. Black spots scatter over glossy cream and bleed into soft green.",
+      "glazeColor": "#4f7f6c",
+      "clayColor": "#d9cfc0",
+      "speckle": true,
+      "images": [
+        "images/032-moss-spot-lantern-1.jpg",
+        "images/032-moss-spot-lantern-2.jpg",
+        "images/032-moss-spot-lantern-3.jpg"
+      ]
+    },
+    {
+      "no": "031",
+      "name": "Chimney Lantern",
+      "category": "Lanterns",
+      "shape": "jar",
+      "price": 35,
+      "status": "available",
+      "year": 2026,
+      "clay": "Brown Stoneware",
+      "glaze": "Dark metallic brown over mottled blue-green",
+      "size": "",
+      "description": "A round-bellied lantern that rises to a narrow chimney, with a wide opening cut into the front. Dark, glittering brown runs down over a mottled blue-green band.",
+      "glazeColor": "#4a3f3a",
+      "clayColor": "#5a3a2e",
+      "speckle": true,
+      "images": [
+        "images/033-chimney-lantern-1.jpg",
+        "images/033-chimney-lantern-2.jpg",
+        "images/033-chimney-lantern-3.jpg"
+      ]
     }
   ]
 }
