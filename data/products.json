@@ -580,9 +580,21 @@
       "speckle": true,
       "images": [
         "images/032-moss-spot-chiminea-1.jpg",
-        "images/032-moss-spot-chiminea-2.jpg",
-        "images/032-moss-spot-chiminea-3.jpg"
-      ]
+        "images/032-moss-spot-chiminea-3.jpg",
+        "images/032-moss-spot-chiminea-2.jpg"
+      ],
+      "crops": {
+        "images/032-moss-spot-chiminea-3.jpg": {
+          "s": 1.664,
+          "x": 51,
+          "y": 50
+        },
+        "images/032-moss-spot-chiminea-2.jpg": {
+          "s": 1.664,
+          "x": 52.9,
+          "y": 50
+        }
+      }
     },
     {
       "no": "031",
