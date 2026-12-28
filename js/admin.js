@@ -20,6 +20,7 @@
   const FAIL_KEY = "benf-admin-fails";
   const MAX_PHOTO_PX = 1800;
   const PHOTO_QUALITY = 0.82;
+  const SMALL_PHOTO_PX = 960;   // copy in images/sm/ that the site's grid uses on smaller screens
   const NEW_LIMIT = 3;
 
   /* =========================================================
@@ -101,6 +102,7 @@
   let recordsState = "off";        // "ok" | "missing" | "noaccess" | "error" | "off"
 
   const isPending = (src) => typeof src === "string" && src.startsWith("pending:");
+  const smallPath = (src) => src.replace(/^images\//, "images/sm/");
 
   function normalize(p) {
     return {
@@ -375,10 +377,9 @@
     }
   }
 
-  async function processPhoto(file) {
-    const src = await decode(file);
+  async function resizeToJpeg(src, maxPx) {
     const w = src.width, h = src.height;
-    const scale = Math.min(1, MAX_PHOTO_PX / Math.max(w, h));
+    const scale = Math.min(1, maxPx / Math.max(w, h));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
@@ -386,16 +387,24 @@
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+    return new Promise((r) => canvas.toBlob(r, "image/jpeg", PHOTO_QUALITY));
+  }
+
+  const toBase64 = (blob) => new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(",")[1]);
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+
+  async function processPhoto(file) {
+    const src = await decode(file);
+    const blob = await resizeToJpeg(src, MAX_PHOTO_PX);
+    const small = await resizeToJpeg(src, SMALL_PHOTO_PX);
     if (src.close) src.close();
-    const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", PHOTO_QUALITY));
-    const base64 = await new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result).split(",")[1]);
-      fr.onerror = reject;
-      fr.readAsDataURL(blob);
-    });
+    const [base64, smallBase64] = await Promise.all([toBase64(blob), small ? toBase64(small) : null]);
     const id = `pending:${rand()}${rand()}`;
-    pending.set(id, { base64, url: URL.createObjectURL(blob) });
+    pending.set(id, { base64, smallBase64, url: URL.createObjectURL(blob) });
     return id;
   }
 
@@ -1215,7 +1224,9 @@
         const owner = list.find((x) => x.images.includes(src));
         const path = `images/${slug(owner?.no || "new")}-${slug(owner?.name || "work")}-${rand()}.jpg`;
         renamed.set(src, path);
-        addFiles.push({ path, base64: pending.get(src).base64 });
+        const { base64, smallBase64 } = pending.get(src);
+        addFiles.push({ path, base64 });
+        if (smallBase64) addFiles.push({ path: smallPath(path), base64: smallBase64 });
       }
       return renamed.get(src);
     };
@@ -1234,7 +1245,8 @@
     const used = new Set(list.flatMap((x) => x.images));
     const deletePaths = [...new Set([...sel.pieces, ...sel.deleted]
       .flatMap((p) => remoteList[publishedIndex(remoteList, p)]?.images || [])
-      .filter((src) => !used.has(src) && src.startsWith("images/")))];
+      .filter((src) => !used.has(src) && src.startsWith("images/"))
+      .flatMap((src) => [src, smallPath(src)]))];
 
     const out = { ...remote, settings, products: list.map(tidy) };
     if (JSON.stringify(out) === before && !addFiles.length && !deletePaths.length) {
