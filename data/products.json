@@ -194,7 +194,14 @@
         "images/008-marbled-bowl-1.jpg",
         "images/008-marbled-bowl-2.jpg",
         "images/008-marbled-bowl-3.jpg"
-      ]
+      ],
+      "crops": {
+        "images/008-marbled-bowl-3.jpg": {
+          "s": 1.667,
+          "x": 49.3,
+          "y": 50
+        }
+      }
     },
     {
       "no": "004",
