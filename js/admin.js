@@ -119,6 +119,8 @@
       clayColor: p.clayColor || "#B98A64",
       speckle: !!p.speckle,
       images: Array.isArray(p.images) ? p.images.filter(Boolean) : (p.image ? [p.image] : []),
+      // Shown after the photos: { src, poster, w, h } (poster = the still shown before it plays)
+      videos: Array.isArray(p.videos) ? p.videos.filter((v) => v && v.src) : [],
       hidden: !!p.hidden,
       // Crop per photo: { src: { s, x, y } } made in a 4:5 frame. Used on the piece page; the cover's also on its card
       crops: p.crops && typeof p.crops === "object" ? { ...p.crops } : {},
@@ -330,9 +332,10 @@
     snapshot();
   }
 
-  // One work as written to the public file: "hidden" only when it's on, crops only for photos it still has
-  function tidy({ hidden, crops, ...p }) {
+  // One work as written to the public file: "hidden" only when it's on, videos only if it has any, crops only for photos it still has
+  function tidy({ hidden, crops, videos, ...p }) {
     const out = { ...p };
+    if (videos && videos.length) out.videos = videos;
     const used = Object.fromEntries(Object.entries(crops || {}).filter(([src]) => p.images.includes(src)));
     if (Object.keys(used).length) out.crops = used;
     if (hidden) out.hidden = true;
@@ -357,7 +360,8 @@
   }, true);
 
   function thumb(p) {
-    return p.images.length ? photoImg(p.images[0], p.name) : Pottery.svg(p, { label: p.name });
+    const cover = p.images[0] || p.videos[0]?.poster;
+    return cover ? photoImg(cover, p.name) : Pottery.svg(p, { label: p.name });
   }
 
   async function decode(file) {
@@ -373,6 +377,24 @@
     } finally {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+  }
+
+  function addPending(base64, blob) {
+    const id = `pending:${rand()}${rand()}`;
+    pending.set(id, { base64, url: URL.createObjectURL(blob) });
+    return id;
+  }
+  const blobToBase64 = (blob) => new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(",")[1]);
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+
+  async function processVideo(file, opts) {
+    const { video, poster, w, h, lostSound } = await StudioVideo.prepare(file, opts);
+    const [v, p] = [await blobToBase64(video), await blobToBase64(poster)];
+    return { entry: { src: addPending(v, video), poster: addPending(p, poster), w, h }, lostSound };
   }
 
   async function processPhoto(file) {
@@ -439,7 +461,7 @@
         <li class="work${changed ? " is-changed" : ""}" data-no="${esc(p.no)}">
           <button type="button" class="work__thumb" data-edit aria-label="Edit ${esc(p.name)}">${thumb(p)}</button>
           <button type="button" class="work__main" data-edit>
-            <span class="work__no">No. ${esc(p.no)} · ${esc(p.category)}${p.images.length ? ` · ${p.images.length} photo${p.images.length === 1 ? "" : "s"}` : ""}</span>
+            <span class="work__no">No. ${esc(p.no)} · ${esc(p.category)}${p.images.length ? ` · ${p.images.length} photo${p.images.length === 1 ? "" : "s"}` : ""}${p.videos.length ? ` · ${p.videos.length === 1 ? "video" : `${p.videos.length} videos`}` : ""}</span>
             <span class="work__name">${esc(p.name) || "<em>Untitled</em>"}${tags}</span>
             <span class="work__meta">${meta}</span>
           </button>
@@ -506,6 +528,7 @@
   let target = null;          // product being edited (null = new)
   let draft = null;           // working copy
   let draftTop = null;        // photo shown first when this work is featured at the top
+  let preparing = null;       // AbortController while a video is being converted
   let draftCrops = {};        // homepage crop per photo of the featured work: { src: { s, x, y } }
 
   function nextNo() {
@@ -571,7 +594,7 @@
     return { draft: structuredClone(draft), record: readRecord(), isNew: f.isNew.checked, isHero: f.isHero.checked,
       top: draftTop, crops: structuredClone(draftCrops), aspect: draftAspect };
   }
-  const editorDirty = () => editor.open && JSON.stringify(editorSnapshot()) !== editorBase;
+  const editorDirty = () => editor.open && (!!preparing || JSON.stringify(editorSnapshot()) !== editorBase);
 
   function fillForm(isNew, isHero, record) {
     const f = form.elements;
@@ -722,10 +745,20 @@
           <button type="button" data-remove class="is-remove" aria-label="Remove photo ${i + 1}">${cross}</button>
           <button type="button" data-move="1" aria-label="Move photo ${i + 1} later" ${i === imgs.length - 1 ? "disabled" : ""}>${arrowR}</button>
         </div>
+      </li>`).join("") + draft.videos.map((v, i) => `
+      <li class="photo photo--video" data-v="${i}">
+        <video src="${esc(imgSrc(v.src))}" poster="${esc(imgSrc(v.poster))}" preload="none" playsinline loop></video>
+        <span class="photo__cover">Video</span>
+        <button type="button" class="photo__play" data-play aria-label="Play video ${i + 1}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <div class="photo__tools">
+          <button type="button" data-remove-video class="is-remove" aria-label="Remove video ${i + 1}">${cross}</button>
+        </div>
       </li>`).join("") + `
-      <li><button type="button" class="photo photo--add" id="add-photo">
+      <li><button type="button" class="photo photo--add${preparing ? " photo--busy" : ""}" id="add-photo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        Add photos
+        Add photos or&nbsp;video
       </button></li>`;
     // With a single photo there's nothing to choose between
     if (imgs.length < 2) $$("#photos [data-top]").forEach((b) => b.remove());
@@ -854,8 +887,51 @@
   }
 
   async function addFiles(files) {
-    const list = [...files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
-    if (!list.length) return;
+    const all = [...files];
+    const videos = all.filter(StudioVideo.isVideo);
+    const list = all.filter((f) => !videos.includes(f) && (f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name)));
+    if (preparing) { toast("A video is still being prepared. Add more when it's done."); return; }
+    if (list.length) await addPhotos(list);
+    if (videos.length) await addVideos(videos);
+  }
+
+  /* Converting a video takes a while, so it can be stopped by closing the editor,
+     and Save and Publish wait for it. */
+  async function addVideos(files) {
+    if (!editor.open) return;
+    const status = $("#photo-status");
+    const mine = draft;
+    const job = preparing = new AbortController();
+    const sound = $("#keep-sound").checked;
+    const problems = [];
+    let done = 0;
+    renderPhotos();
+    for (const [i, file] of files.entries()) {
+      const label = `Preparing video${files.length > 1 ? ` ${i + 1} of ${files.length}` : ""}…`;
+      status.textContent = label;
+      try {
+        const { entry, lostSound } = await processVideo(file, {
+          sound, signal: job.signal,
+          onProgress: (p) => { if (!job.signal.aborted) status.textContent = `${label} ${Math.round(p * 100)}%`; },
+        });
+        if (job.signal.aborted) return;
+        mine.videos.push(entry);
+        done++;
+        if (lostSound) problems.push("Its sound couldn't be converted, so it will play silently.");
+      } catch (ex) {
+        if (job.signal.aborted) return;
+        console.error(ex);
+        problems.push(ex instanceof StudioVideo.VideoError ? ex.message : "This video couldn't be converted. Try an MP4 or MOV.");
+      }
+      renderPhotos();
+    }
+    preparing = null;
+    renderPhotos();
+    status.textContent = [done ? `${done === 1 ? "Video" : `${done} videos`} added.` : "", ...problems].filter(Boolean).join(" ");
+    if (!problems.length) setTimeout(() => { if (!preparing) status.textContent = ""; }, 3000);
+  }
+
+  async function addPhotos(list) {
     const status = $("#photo-status");
     const add = $("#add-photo");
     add.classList.add("photo--busy");
@@ -882,6 +958,19 @@
 
     photos.addEventListener("click", (e) => {
       if (e.target.closest("#add-photo")) { fileInput.click(); return; }
+      const vid = e.target.closest(".photo[data-v]");
+      if (vid) {
+        if (e.target.closest("[data-remove-video]")) {
+          draft.videos.splice(+vid.dataset.v, 1);
+          renderPhotos();
+        } else if (e.target.closest("[data-play]")) {
+          const v = $("video", vid);
+          if (v.paused) v.play().catch(() => toast("This video isn't on the site yet. Try again in a minute."));
+          else v.pause();
+          vid.classList.toggle("is-playing", !v.paused);
+        }
+        return;
+      }
       const li = e.target.closest(".photo[data-i]");
       if (!li) return;
       const i = +li.dataset.i;
@@ -951,6 +1040,7 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const publishNow = e.submitter?.value === "publish";
+      if (preparing) { toast("The video is still being prepared. Try again when it's done."); return; }
       readForm();
       const problems = validate();
       const err = $("#editor-error");
@@ -974,6 +1064,9 @@
     editor.addEventListener("cancel", (e) => { e.preventDefault(); requestCloseEditor(); });
     // If the editor closes some other way with unsaved edits, keep them for next time
     editor.addEventListener("close", () => {
+      if (preparing) { preparing.abort(); preparing = null; }
+      $$("#photos video").forEach((v) => v.pause());
+      $("#photo-status").textContent = "";
       if (closingOk) { closingOk = false; return; }
       const snap = editorSnapshot();
       if (JSON.stringify(snap) === editorBase) return;
@@ -984,7 +1077,7 @@
     $("#delete-btn").addEventListener("click", async () => {
       const ok = await confirmBox({
         title: `Delete No. ${target.no}?`,
-        body: `${target.name} and its photos will be removed from the site when you publish.`,
+        body: `${target.name} and its photos and videos will be removed from the site when you publish.`,
       });
       if (!ok) return;
       data.products = data.products.filter((p) => p !== target);
@@ -1089,6 +1182,7 @@
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const baseOf = (p) => (originals.has(p) ? JSON.parse(originals.get(p)) : null); // as last loaded / published
   const newestFirst = (a, b) => b.localeCompare(a, undefined, { numeric: true });
+  const filesOf = (p) => (p ? [...p.images, ...p.videos.flatMap((v) => [v.src, v.poster])].filter(Boolean) : []);
   const copyKey = (to, from, k) => { if (from[k] === undefined) delete to[k]; else to[k] = structuredClone(from[k]); };
 
   /* Where a local work's published version sits in a list of works (-1 if it isn't there).
@@ -1206,14 +1300,14 @@
       }
     }
 
-    // New photos get their final file names
+    // New photos and videos get their final file names
     const addFiles = [];
     const renamed = new Map();
-    const rename = (src) => {
+    const rename = (src, folder = "images", ext = "jpg") => {
       if (!isPending(src)) return src;
       if (!renamed.has(src)) {
-        const owner = list.find((x) => x.images.includes(src));
-        const path = `images/${slug(owner?.no || "new")}-${slug(owner?.name || "work")}-${rand()}.jpg`;
+        const owner = list.find((x) => filesOf(x).includes(src));
+        const path = `${folder}/${slug(owner?.no || "new")}-${slug(owner?.name || "work")}-${rand()}.${ext}`;
         renamed.set(src, path);
         addFiles.push({ path, base64: pending.get(src).base64 });
       }
@@ -1222,7 +1316,8 @@
     list.forEach((x) => {
       if (!copies.has(x)) return;
       x.crops = Object.fromEntries(Object.entries(x.crops || {}).map(([s, c]) => [rename(s), c]));
-      x.images = x.images.map(rename);
+      x.images = x.images.map((s) => rename(s));
+      x.videos = x.videos.map((v) => ({ ...v, src: rename(v.src, "videos", "mp4"), poster: rename(v.poster, "videos") }));
     });
     const settings = mergeSettings(remote.settings, sel);
     if (settings.heroPhoto) settings.heroPhoto = renamed.get(settings.heroPhoto) || settings.heroPhoto;
@@ -1230,11 +1325,11 @@
       settings.heroCrops = Object.fromEntries(Object.entries(settings.heroCrops).map(([s, c]) => [renamed.get(s) || s, c]));
     }
 
-    // Photos that no piece uses any more
-    const used = new Set(list.flatMap((x) => x.images));
+    // Photos and videos that no piece uses any more
+    const used = new Set(list.flatMap(filesOf));
     const deletePaths = [...new Set([...sel.pieces, ...sel.deleted]
-      .flatMap((p) => remoteList[publishedIndex(remoteList, p)]?.images || [])
-      .filter((src) => !used.has(src) && src.startsWith("images/")))];
+      .flatMap((p) => filesOf(remoteList[publishedIndex(remoteList, p)]))
+      .filter((src) => !used.has(src) && /^(images|videos)\//.test(src)))];
 
     const out = { ...remote, settings, products: list.map(tidy) };
     if (JSON.stringify(out) === before && !addFiles.length && !deletePaths.length) {
@@ -1298,6 +1393,7 @@
       if (stash) {
         const r = (s) => renamed.get(s) || s;
         stash.draft.images = stash.draft.images.map(r);
+        stash.draft.videos = stash.draft.videos.map((v) => ({ ...v, src: r(v.src), poster: r(v.poster) }));
         stash.draft.crops = Object.fromEntries(Object.entries(stash.draft.crops || {}).map(([s, v]) => [r(s), v]));
         stash.crops = Object.fromEntries(Object.entries(stash.crops || {}).map(([s, v]) => [r(s), v]));
         stash.top = r(stash.top);

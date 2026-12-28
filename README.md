@@ -9,6 +9,8 @@ A static site (plain HTML, CSS and JavaScript) hosted on GitHub Pages. Design de
 Open the site, scroll to the footer and tap the **©** symbol (or go to `/admin.html`). Enter the PIN.
 
 - **Add a work**: add photos (several per piece; the first is the cover), name, price, type, status and details.
+- **Videos**: add them with the photos (up to a minute each). They show after the photos, in the piece view
+  and on its card's **Video** button. A piece with only a video uses a still from it as the cover.
 - **Edit**: tap any work. Reorder photos with the arrows or by dragging, and remove one with ×.
 - **Crop**: on any photo, frame what shows on the piece page. The cover's crop is also used on its gallery card. Untouched = the whole photo on the piece page, centered automatically on the card.
 - **Featured at the top**: pick the top photo, a frame shape (Tall / Square / Wide), and a crop for each photo.
@@ -19,6 +21,10 @@ Open the site, scroll to the footer and tap the **©** symbol (or go to `/admin.
 - **Not losing edits**: Esc or Cancel with unsaved edits asks first. If the editor closes anyway, the edits are kept and come back the next time you open that work.
 
 Photos are resized on your device (max 1800px, JPEG) before upload, so full-size phone photos are fine.
+
+Videos are converted on your device too: MP4 (H.264), max 1280px, about 19 MB per minute, with the phone's
+hidden details (such as where it was filmed) removed. Keep the page open while it converts. GitHub Pages
+sites can be up to 1 GB in total, so short clips are best.
 
 ### One-time setup per device
 The Studio page saves by committing to this GitHub repository, so each device needs a GitHub
@@ -61,9 +67,11 @@ If the key is empty, the form falls back to FormSubmit. If sending ever fails, b
 | `data/products.json` | Inventory and shop settings (edited by the Studio page) |
 | `admin.html`, `js/admin.js`, `css/admin.css` | The PIN-locked Studio page |
 | `js/github.js` | Saves Studio changes to GitHub as one commit |
+| `js/video.js`, `js/vendor/` | Converts videos before upload (uses [Mediabunny](https://mediabunny.dev), MPL-2.0) |
 | `js/pottery.js` | Drawn pottery placeholders, used until a piece has a photo |
 | `js/main.js` | Grid, filters, piece viewer, buy form, animations |
 | `assets/brand/` | BEN F logos and favicons from the marketing set |
+| `videos/` | Product videos and their still images (uploaded by the Studio page) |
 | `images/` | Product photos (uploaded by the Studio page) |
 | `design.md` | Palette, fonts, section order and motion rules |
 

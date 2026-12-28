@@ -1066,3 +1066,62 @@ strong { font-weight: 600; }
 .room__pieces .link { font-size: .7rem; color: var(--stone-deep); }
 .room__pieces .link:hover { color: var(--ink); }
 .room__count { width: 100%; max-width: none; text-align: center; align-self: stretch; }
+
+/* ---------- Videos ---------- */
+.piece-wrap { position: relative; }
+.piece__video {
+  position: absolute;
+  top: 14px; right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px 6px 8px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 .66rem/1 var(--sans);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color .2s var(--ease), color .2s var(--ease);
+}
+.piece__video::after { content: ""; position: absolute; inset: -9px; } /* 44px touch target */
+.piece__video:hover { background: var(--ink); color: var(--cream); }
+.piece__video svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Marks a still image that opens a video */
+.play-mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 72px; height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(251, 248, 243, .92);
+  color: var(--ink);
+  pointer-events: none;
+}
+.play-mark svg { width: 30px; height: 30px; fill: currentColor; }
+.hero__slide > .play-mark { width: 72px; height: 72px; }
+.room__thumb { position: relative; }
+.room__thumb .play-mark { width: 24px; height: 24px; }
+.room__thumb .play-mark svg { width: 13px; height: 13px; }
+.hero__dot--video::before {
+  width: 9px; height: 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cream);
+  opacity: .55;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.hero__dot--video[aria-current="true"]::before { opacity: 1; }
+
+.room__frame > video {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  background: var(--ink);
+  animation: art-in .45s var(--ease-out);
+}

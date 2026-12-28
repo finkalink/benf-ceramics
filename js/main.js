@@ -40,11 +40,23 @@
   /* ---------------- Artwork ---------------- */
   const photosOf = (p) => (Array.isArray(p.images) ? p.images : []).filter(Boolean);
 
+  // A piece's photos, then its videos. Each video stands in as its still image until it's opened.
+  const videosOf = (p) => (Array.isArray(p.videos) ? p.videos : []).filter((v) => v && v.src && v.poster);
+  const mediaOf = (p) => [...photosOf(p).map((src) => ({ src })), ...videosOf(p).map((v) => ({ src: v.poster, video: v }))];
+  const PLAY_MARK = '<span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>';
+
+  function videoPlayer(p, v) {
+    const size = v.w && v.h ? ` width="${+v.w}" height="${+v.h}"` : "";
+    return `<video src="${esc(v.src)}" poster="${esc(v.poster)}"${size} controls playsinline muted loop preload="metadata" aria-label="Video of ${esc(p.name)}"></video>`;
+  }
+
   function art(p, opts = {}) {
-    const photos = photosOf(p);
+    const media = mediaOf(p);
+    const photos = media.map((m) => m.src);
     if (photos.length) {
       const i = Math.min(opts.index || 0, photos.length - 1);
-      const n = photos.length > 1 ? ` (photo ${i + 1} of ${photos.length})` : "";
+      if (opts.room && media[i].video) return videoPlayer(p, media[i].video);
+      const n = photos.length > 1 ? ` (${media[i].video ? "video" : "photo"} ${i + 1} of ${photos.length})` : "";
       // Photo crop from the Studio page (made in a 4:5 frame), used on cards and in the piece view;
       // fitted to the frame's real shape on load
       const c = (opts.card || opts.room) && p.crops && p.crops[photos[i]];
@@ -63,8 +75,10 @@
     const badge = unavailable
       ? `<span class="status${st === "reserved" || st === "held-you" ? " status--reserved" : ""}">${STATUS_TEXT[st]}</span>`
       : "";
-    return `
-      <button type="button" class="piece reveal${unavailable ? " is-unavailable" : ""}" data-no="${esc(p.no)}" style="--d:${(i % 4) * 0.06}s"
+    const delay = `style="--d:${(i % 4) * 0.06}s"`;
+    const hasVideo = videosOf(p).length > 0;
+    const button = `
+      <button type="button" class="piece${hasVideo ? "" : " reveal"}${unavailable ? " is-unavailable" : ""}" data-no="${esc(p.no)}" ${hasVideo ? "" : delay}
         aria-label="${esc(p.name)}, ${unavailable ? STATUS_TEXT[st] : money.format(p.price)}. View piece">
         <div class="piece__frame">
           ${art(p, { ...opts, card: true })}
@@ -78,6 +92,13 @@
           <span class="wall-label__meta">${[p.clay, p.glaze].filter(Boolean).map(esc).join(" · ")}</span>
         </div>
       </button>`;
+    // The Video button on the card opens the piece with its video already playing
+    return hasVideo ? `
+      <div class="piece-wrap reveal" ${delay}>${button}
+        <button type="button" class="piece__video" data-no="${esc(p.no)}" data-photo="${photosOf(p).length}" aria-label="Play the video of ${esc(p.name)}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Video
+        </button>
+      </div>` : button;
   }
 
   /* ---------------- Hero ---------------- */
@@ -86,13 +107,13 @@
     if (!p) { $("#hero-art").innerHTML = ""; $("#hero-count").textContent = "New work coming soon"; return; }
     const st = statusOf(p);
     // Chosen top photo first, then the rest in their usual order
-    const photos = photosOf(p).map((src, i) => ({ src, i }));
+    const photos = mediaOf(p).map((m, i) => ({ ...m, i }));
     const top = photos.findIndex((x) => x.src === SHOP.heroPhoto);
     if (top > 0) photos.unshift(...photos.splice(top, 1));
     const slides = photos.length
       ? photos.map((x, k) => `
           <button type="button" class="hero__slide" data-no="${esc(p.no)}" data-photo="${x.i}"
-            aria-label="View ${esc(p.name)}, photo ${k + 1} of ${photos.length}">${heroImg(p, x, k)}</button>`).join("")
+            aria-label="${x.video ? `Play the video of ${esc(p.name)}` : `View ${esc(p.name)}, photo ${k + 1} of ${photos.length}`}">${heroImg(p, x, k)}${x.video ? PLAY_MARK : ""}</button>`).join("")
       : `<button type="button" class="hero__slide" data-no="${esc(p.no)}" aria-label="View ${esc(p.name)}">${art(p, { eager: true, wall: "#FBF8F3", floor: "#EDE4D8" })}</button>`;
     const many = photos.length > 1;
     const chevron = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -101,7 +122,7 @@
       <div class="hero__track" id="hero-track" style="aspect-ratio:${heroAspect().replace("/", " / ")}" aria-roledescription="carousel" aria-label="Photos of ${esc(p.name)}">${slides}</div>
       ${many ? `
       <div class="hero__nav">
-        <div class="hero__dots">${photos.map((_, k) => `<button type="button" class="hero__dot" data-go="${k}" aria-label="Show photo ${k + 1}" aria-current="${k === 0}"></button>`).join("")}</div>
+        <div class="hero__dots">${photos.map((x, k) => `<button type="button" class="hero__dot${x.video ? " hero__dot--video" : ""}" data-go="${k}" aria-label="Show ${x.video ? "video" : `photo ${k + 1}`}" aria-current="${k === 0}"></button>`).join("")}</div>
         <div class="hero__arrows">
           <button type="button" class="hero__arrow" data-step="-1" aria-label="Previous photo" disabled>${chevron("M15 5 8 12l7 7")}</button>
           <button type="button" class="hero__arrow" data-step="1" aria-label="Next photo">${chevron("m9 5 7 7-7 7")}</button>
@@ -483,13 +504,13 @@
   function renderRoom(direction = 0) {
     const p = current();
     roomFrame.style.setProperty("--from", reduceMotion ? "0" : `${direction * 24}px`);
-    const photos = photosOf(p);
+    const photos = mediaOf(p);
     const many = photos.length > 1;
     const thumbs = $("#room-thumbs");
     thumbs.hidden = !many;
-    thumbs.innerHTML = many ? photos.map((src, i) =>
-      `<button type="button" class="room__thumb" data-photo="${i}" aria-label="Photo ${i + 1} of ${photos.length}" aria-pressed="${i === 0}">
-        <img src="${esc(src)}" alt="" loading="lazy"></button>`).join("") : "";
+    thumbs.innerHTML = many ? photos.map(({ src, video }, i) =>
+      `<button type="button" class="room__thumb" data-photo="${i}" aria-label="${video ? "Video" : "Photo"} ${i + 1} of ${photos.length}" aria-pressed="${i === 0}">
+        <img src="${esc(src)}" alt="" loading="lazy">${video ? PLAY_MARK : ""}</button>`).join("") : "";
     $("#photo-prev").hidden = $("#photo-next").hidden = !many;
     showPhoto(0);
     showView(detailsView(p));
@@ -529,16 +550,19 @@
   // The arrows on the photo step through this piece's photos (wrapping around)
   let roomPhoto = 0;
   function showPhoto(i, direction = 0) {
-    const n = Math.max(1, photosOf(current()).length);
+    const media = mediaOf(current());
+    const n = Math.max(1, media.length);
     zoomOut();
     roomPhoto = ((i % n) + n) % n;
     if (direction) roomFrame.style.setProperty("--from", reduceMotion ? "0" : `${direction * 24}px`);
     roomFrame.innerHTML = art(current(), { eager: true, room: true, index: roomPhoto, wall: "#FBF8F3", floor: "#EFE7DC" });
     fitCardCrops(roomFrame);
+    const video = $("video", roomFrame);
+    if (video && !reduceMotion) { video.muted = true; video.play().catch(() => { /* the controls are there */ }); }
     $$("#room-thumbs [data-photo]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.photo === roomPhoto)));
-    $("#room-count").textContent = n > 1 ? `Photo ${roomPhoto + 1} of ${n}` : "";
+    $("#room-count").textContent = n > 1 ? `${media[roomPhoto].video ? "Video" : "Photo"} ${roomPhoto + 1} of ${n}` : "";
   }
-  const stepPhoto = (dir) => { if (photosOf(current()).length > 1) showPhoto(roomPhoto + dir, dir); };
+  const stepPhoto = (dir) => { if (mediaOf(current()).length > 1) showPhoto(roomPhoto + dir, dir); };
 
   function openRoom(no, list) {
     roomList = list && list.length ? list : PRODUCTS;
@@ -567,6 +591,7 @@
   }
 
   function finishClose() {
+    $("video", roomFrame)?.pause(); // or its sound would carry on
     if (room.open) room.close();
     document.body.classList.remove("is-locked");
   }
@@ -730,7 +755,7 @@
 
     // ← → keys flip through this piece's photos
     room.addEventListener("keydown", (e) => {
-      if (e.target.closest("input, textarea, select")) return;
+      if (e.target.closest("input, textarea, select, video")) return;
       if (e.key === "ArrowLeft") stepPhoto(-1);
       if (e.key === "ArrowRight") stepPhoto(1);
     });
@@ -738,7 +763,11 @@
     // Swipe through photos on touch screens
     let x0 = null, y0 = null;
     const artEl = $("#room-art");
-    artEl.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    artEl.addEventListener("touchstart", (e) => {
+      // Dragging along a video's controls moves through the video, not to the next photo
+      if (e.target.matches("video") && e.touches[0].clientY > e.target.getBoundingClientRect().bottom - 80) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    }, { passive: true });
     artEl.addEventListener("touchend", (e) => {
       if (x0 === null || isZoomed()) { x0 = null; return; } // while zoomed, a drag pans instead
       const dx = e.changedTouches[0].clientX - x0;

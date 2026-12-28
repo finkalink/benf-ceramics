@@ -63,6 +63,10 @@ Rules:
 - **Previous / next arrows**, plus ← → keyboard keys and swipe on phones, move between pieces like walking a gallery. Esc closes it.
 - The address bar updates (`#piece-<id>`) so a piece can be shared with family by link.
 - The wall label shows catalog number, title, year, clay and glaze, size, price and status.
+- **Videos** come after the photos in the same strip: same arrows, thumbnails, keys and swipe. They start muted,
+  loop, and keep the browser's own controls. With reduced motion on, they wait for a tap.
+- Cards with a video carry a small **Video** button that opens the piece on its video. The video file itself
+  only downloads once it's opened; everywhere else shows its still image.
 - The buy panel opens inside the same view (see §6).
 
 ## 5. Motion
