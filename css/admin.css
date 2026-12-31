@@ -569,3 +569,27 @@ body.admin { background: var(--cream); min-height: 100dvh; }
 }
 .photo__cardcrop:hover { background: var(--paper); }
 .photo__cardcrop.is-set { border-color: var(--clay-deep); color: var(--clay-deep); }
+
+/* ---------- Videos ---------- */
+.photo--video { cursor: default; background: var(--ink); }
+.photo--video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo__play {
+  position: absolute;
+  inset: 0 0 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.photo__play svg {
+  width: 40px; height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  background: rgba(251, 248, 243, .92);
+  fill: var(--ink);
+}
+.photo--video.is-playing .photo__play svg { opacity: 0; }
+.photo--add { position: relative; }
+.group > .check { margin-top: 12px; }

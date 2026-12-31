@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=202612101656">
-  <link rel="stylesheet" href="css/admin.css?v=202612101656">
+  <link rel="stylesheet" href="css/styles.css?v=202612280100">
+  <link rel="stylesheet" href="css/admin.css?v=202612280100">
 </head>
 <body class="admin">
 
@@ -141,11 +141,12 @@
         <!-- Photos -->
         <section class="group">
           <div class="group__head">
-            <h3>Photos</h3>
-            <span class="group__hint">First photo is the cover. Tap <strong>Crop</strong> on any photo to frame it. Drag to reorder or use the arrows.</span>
+            <h3>Photos &amp; video</h3>
+            <span class="group__hint">First photo is the cover. Tap <strong>Crop</strong> on any photo to frame it. Drag to reorder or use the arrows. Videos (up to a minute) show after the photos.</span>
           </div>
           <p class="group__hint photo-top-hint" id="photo-top-hint" hidden>This work is featured at the top of the homepage. Tap <strong>Use at top</strong> on the photo visitors should see first (they can swipe to the rest), and <strong>Crop</strong> to choose how each photo is framed there.</p>
           <ul class="photos" id="photos"></ul>
+          <label class="check check--plain"><input type="checkbox" id="keep-sound" checked><span>Keep the sound in videos I add<small>Visitors always see them start muted. Untick to remove the sound completely.</small></span></label>
           <p class="group__hint" id="photo-status" aria-live="polite"></p>
         </section>
 
@@ -299,10 +300,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <input type="file" id="file-input" accept="image/*" multiple hidden>
+  <input type="file" id="file-input" accept="image/*,video/*" multiple hidden>
 
-  <script src="js/pottery.js?v=202612101656"></script>
-  <script src="js/github.js?v=202612101656"></script>
-  <script src="js/admin.js?v=202612101656"></script>
+  <script src="js/pottery.js?v=202612280100"></script>
+  <script src="js/github.js?v=202612280100"></script>
+  <script src="js/video.js?v=202612280100"></script>
+  <script src="js/admin.js?v=202612280100"></script>
 </body>
 </html>
