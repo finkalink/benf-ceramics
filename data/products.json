@@ -652,6 +652,92 @@
           "y": 50
         }
       }
+    },
+    {
+      "no": "030",
+      "name": "Carved Long-Neck Vase",
+      "category": "Vases",
+      "shape": "vase",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "Brown Stoneware",
+      "glaze": "Gray-green breaking dark over carved texture",
+      "size": "5 in tall, 2.25 in wide",
+      "description": "A slim bottle with a long, narrow neck, carved all over from foot to rim. Gray-green glaze sits on the high spots and breaks nearly black in the cuts. Just right for a single stem.",
+      "glazeColor": "#5d6f69",
+      "clayColor": "#6b3f2e",
+      "speckle": false,
+      "images": [
+        "images/034-carved-long-neck-vase-1.jpg",
+        "images/034-carved-long-neck-vase-2.jpg",
+        "images/034-carved-long-neck-vase-3.jpg",
+        "images/034-carved-long-neck-vase-4.jpg"
+      ]
+    },
+    {
+      "no": "031",
+      "name": "Carved Cobalt Bottle Vase",
+      "category": "Vases",
+      "shape": "vase",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "White Stoneware",
+      "glaze": "Glossy cobalt blue, frosted pale over the carving",
+      "size": "4.5 in tall, 3.5 in wide",
+      "description": "A round-shouldered bottle with a short, flared neck. The top is smooth, glossy cobalt, and the lower half is carved in overlapping cuts with pale blue edges.",
+      "glazeColor": "#1f3566",
+      "clayColor": "#d9cfc0",
+      "speckle": false,
+      "images": [
+        "images/035-carved-cobalt-bottle-vase-1.jpg",
+        "images/035-carved-cobalt-bottle-vase-2.jpg",
+        "images/035-carved-cobalt-bottle-vase-3.jpg"
+      ]
+    },
+    {
+      "no": "032",
+      "name": "Blue Drift Bowl",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 30,
+      "status": "available",
+      "year": 2026,
+      "clay": "White Stoneware",
+      "glaze": "Pale blue drifting through streaky brown, cobalt foot ring",
+      "size": "2.75 in tall, 5.5 in wide",
+      "description": "Pale blue and dark brown swirl around the inside like clouds over water. The outside is brushed in soft brown and blue-gray, with a hidden ring of cobalt around the foot.",
+      "glazeColor": "#7fa3ad",
+      "clayColor": "#d9cfc0",
+      "speckle": false,
+      "images": [
+        "images/036-blue-drift-bowl-1.jpg",
+        "images/036-blue-drift-bowl-2.jpg",
+        "images/036-blue-drift-bowl-3.jpg",
+        "images/036-blue-drift-bowl-4.jpg"
+      ]
+    },
+    {
+      "no": "033",
+      "name": "Cobalt Double-Spout Bowl",
+      "category": "Bowls",
+      "shape": "bowl",
+      "price": 35,
+      "status": "available",
+      "year": 2026,
+      "clay": "White Stoneware",
+      "glaze": "Deep glossy cobalt blue, thinning to pale blue at the rim",
+      "size": "2.5 in tall, 6 in wide",
+      "description": "A deep cobalt bowl with a pinched spout on each side, so it pours left- or right-handed. Good for dressings, sauces or whisked eggs.",
+      "glazeColor": "#1d2f78",
+      "clayColor": "#d9cfc0",
+      "speckle": false,
+      "images": [
+        "images/037-cobalt-double-spout-bowl-1.jpg",
+        "images/037-cobalt-double-spout-bowl-2.jpg",
+        "images/037-cobalt-double-spout-bowl-3.jpg"
+      ]
     }
   ]
 }
